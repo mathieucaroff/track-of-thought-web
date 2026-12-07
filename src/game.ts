@@ -7,7 +7,7 @@ import { createEmptyGrid, getGrid } from './grid'
 import { parseLayout } from './layout'
 import { TrackOfThoughtConfig } from './main'
 import { create } from './lib/create'
-import { createScore } from './score'
+import { createScore, EndAction } from './score'
 import { createSketcher } from './sketch'
 import { getSmartSwitchGrid } from './tools/smartSwitchGrid'
 import { createTrainManager } from './train'
@@ -20,6 +20,8 @@ export interface GameNavigation {
   onMenu: () => void
   // start a new game at the same level
   onReplay: () => void
+  // start a new game at the next level, same game mode; null at the last level
+  onNextLevel: (() => void) | null
 }
 
 export interface Game {
@@ -76,10 +78,15 @@ export async function setupGame(
     })
     canvas.style.cursor = 'inherit'
     menuButton.remove()
-    score.showScore([
+    const actionArray: EndAction[] = []
+    if (score.isLevelComplete() && navigation.onNextLevel) {
+      actionArray.push({ label: 'Next level', onClick: navigation.onNextLevel })
+    }
+    actionArray.push(
       { label: 'Play again', onClick: navigation.onReplay },
       { label: 'Go to Menu', onClick: navigation.onMenu },
-    ])
+    )
+    score.showScore(actionArray)
   }
 
   const score = createScore(document.body, layout, config.theme)

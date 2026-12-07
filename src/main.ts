@@ -42,12 +42,16 @@ export interface TrackOfThoughtConfig {
   trainCount: number
 }
 
+// levels offered in the level selection menu
+const minLevel = 3
+const maxLevel = 14
+
 function randomSeed() {
   return Math.floor(Math.random() * 2 ** 32)
 }
 
 function levelInfo(level: number, device: Device) {
-  level = Math.max(level, 3)
+  level = Math.max(level, minLevel)
   let trainCount = 14 + 3 * level
   let stationCount = level
   let big = 8 + Math.max(0, Math.floor(+(level - 11) / 2))
@@ -138,8 +142,8 @@ function createMenu(
     create('h1', { textContent: 'Select a level' }),
   ])
 
-  Array.from({ length: 14 - 3 + 1 }, (_, k) => {
-    let level = k + 3
+  Array.from({ length: maxLevel - minLevel + 1 }, (_, k) => {
+    let level = k + minLevel
     levelSelectionDiv.appendChild(
       create('button', {
         textContent: `${level}`,
@@ -208,7 +212,7 @@ function main() {
     if (config.level > 0) {
       console.info(`&seed=${config.seed}`)
       console.info('config', config)
-      game = setupGame(config, navigation)
+      game = setupGame(config, getNavigation(config))
     } else {
       menu = createMenu(config, (level, gamePlay) => {
         let search = new URLSearchParams(location.search)
@@ -221,7 +225,7 @@ function main() {
     }
   }
 
-  const navigation: GameNavigation = {
+  const getNavigation = (config: TrackOfThoughtConfig): GameNavigation => ({
     onMenu: () => {
       let search = new URLSearchParams(location.search)
       search.delete('level')
@@ -233,7 +237,17 @@ function main() {
     onReplay: () => {
       render()
     },
-  }
+    // same game mode, one level higher; the seed is kept only if set in the URL
+    onNextLevel:
+      config.level < maxLevel
+        ? () => {
+            let search = new URLSearchParams(location.search)
+            search.set('level', `${Math.max(config.level, minLevel) + 1}`)
+            history.pushState({}, '', '?' + search)
+            render()
+          }
+        : null,
+  })
 
   // browser back and forward buttons
   window.addEventListener('popstate', () => {

@@ -16,12 +16,15 @@ export function createScore(container: HTMLElement, layout: Layout, theme: Theme
     let text = `${goodCount} / ${totalCount} (-${difference})`
     return text
   }
+  // the level is complete when at most this many trains went to the wrong station
+  const maxDifferenceForCompletion = 2
+  const isLevelComplete = () => totalCount - goodCount <= maxDifferenceForCompletion
   const getAssessment = () => {
     let assessment = ''
     let difference = totalCount - goodCount
     if (difference === 0) {
       assessment = `Perfect score!`
-    } else if (difference <= 2) {
+    } else if (isLevelComplete()) {
       assessment = `Level complete!`
     }
     return assessment
@@ -78,6 +81,8 @@ export function createScore(container: HTMLElement, layout: Layout, theme: Theme
       )
       container.appendChild(scorePanel)
     },
+    // Whether the score is good enough to complete the level (perfect score included)
+    isLevelComplete,
     // Remove the score elements from the page
     destroy: () => {
       scoreSpan.remove()
